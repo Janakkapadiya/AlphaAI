@@ -1,0 +1,17 @@
+[project]
+name = "alphaai-backend"
+version = "0.1.0"
+requires-python = ">=3.13"
+# The workspace root depends on every service, so `uv run gateway` /
+# `uv run auth` from backend/ installs all of them (otherwise uv syncs only
+# this empty root project and removes the services from .venv).
+dependencies = ["shared", "gateway", "auth", "chat"]
+
+[tool.uv.workspace]
+members = ["shared", "gateway", "services/*"]
+
+[tool.uv.sources]
+shared = { workspace = true }
+gateway = { workspace = true }
+auth = { workspace = true }
+chat = { workspace = true }

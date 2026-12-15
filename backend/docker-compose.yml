@@ -1,0 +1,21 @@
+# Local infrastructure for the AlphaAI backend.
+#   start:  docker compose up -d      (run from backend/)
+#   stop:   docker compose down       (data is kept in the volume)
+services:
+  redis:
+    image: redis:8-alpine
+    container_name: alphaai-redis
+    ports:
+      - "127.0.0.1:6379:6379" # only reachable from this machine
+    command: ["redis-server", "--appendonly", "yes"] # save sessions to disk, so restarts keep users logged in
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  redis-data:

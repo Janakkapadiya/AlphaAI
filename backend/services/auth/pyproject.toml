@@ -1,0 +1,26 @@
+[project]
+name = "auth"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "janak-kapadiya", email = "janak.kapadiya@arisinvesting.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]>=0.168.0",
+    "firebase-admin>=6.8.0",
+    "pydantic-settings>=2.16.4",
+    "pymongo>=4.20.3",
+    "shared",
+]
+
+[project.scripts]
+auth = "auth.main:start"
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+shared = { workspace = true }
