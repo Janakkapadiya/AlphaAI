@@ -1,7 +1,7 @@
 [project]
 name = "auth"
 version = "0.1.0"
-description = "Add your description here"
+description = "AlphaAI auth service: Firebase login, users, sessions"
 readme = "README.md"
 authors = [
     { name = "janak-kapadiya", email = "janak.kapadiya@arisinvesting.com" }

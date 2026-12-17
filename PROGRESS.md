@@ -1,140 +1,77 @@
-# AlphaAI Backend: Progress Notes
+# AlphaAI: Progress Notes
 
-Last updated: 2026-12-14
+Last updated: 2026-12-18. Part 1 of the tutorial is complete.
+
+We're translating the team's Node/Express/Mongoose tutorial ("cortexAI") into
+Python (FastAPI) plus React + TypeScript. The chat UI is our own design, not a port.
 
 ## Stack
 
-- **Python 3.13** with **FastAPI** and **uvicorn**
-- **uv workspace**: root `backend/pyproject.toml` has `members = ["shared", "gateway", "services/*"]`, and all members share one virtual environment
-- **MongoDB** through **pymongo**'s `AsyncMongoClient` (no ODM; plain dicts plus Pydantic models)
-- **Firebase** handles login. The backend never stores passwords; it stores users by `firebase_uid`
-- The team's reference code is Node/Express/Mongoose. We translate it to Python rather than copying it
+- **Backend:** Python 3.13, FastAPI + uvicorn. A **uv workspace** in `backend/` (members `shared`, `gateway`, `services/*`) shares one venv.
+- **Data:**
+  - MongoDB through pymongo `AsyncMongoClient`, with plain Pydantic models and no ODM.
+  - Redis (Docker, `backend/docker-compose.yml`) for sessions and conversation memory.
+- **Auth:** Firebase. The frontend signs in, and the backend verifies the ID token with firebase-admin.
+- **AI:**
+  - LangGraph 1.x with Groq (`langchain-groq`, model `openai/gpt-oss-120b`).
+  - Tavily for web search with images.
+- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, shadcn/ui (radix-nova), Redux Toolkit, react-markdown.
 
-## Structure
+## Services
+
+| Service | Port | What it does |
+| --- | --- | --- |
+| gateway | 8000 | Public entry point. `/auth/*` is open; `/chat/*` and `/agent/*` go through `protect` (session cookie → Redis) and get a trusted `x-user-id` header. `GET /me` |
+| auth | 8001 | `POST /login`: verifies the Firebase token, finds or creates the user (`alphaai_auth`), creates a Redis session and sets the httpOnly `session` cookie. `POST /logout` |
+| chat | 8002 | Conversations and messages in `alphaai_chat`, with ownership checks: `/create-conversation`, `/get-conversations`, `/update-conversation`, `/save-message`, `/get-messages/{id}` |
+| agent | 8003 | `POST /chat {prompt, conversation_id, agent}`. Runs the LangGraph graph, saves both messages to chat and updates Redis memory |
+| frontend | 5173 | Vite dev server. Proxies `/api/*` to the gateway (strips `/api`), so there's no CORS |
+
+`shared/` holds the Redis client and session helpers (`session-<uuid>` → `{user_id, name, email, avatar}`, 7 days).
+
+## Agent graph
 
 ```
-backend/
-├── pyproject.toml            # uv workspace root
-├── gateway/                  # port 8000, the public entry point; proxies to services
-│   ├── .env                  # PORT, AUTH_SERVICE_URL
-│   └── src/gateway/
-│       ├── config.py         # Settings: port, auth_service_url, mongo_uri
-│       ├── proxy.py          # forward(): httpx-based reverse proxy
-│       └── main.py           # "/" and "/auth/{path:path}" → auth service
-├── services/
-│   ├── auth/                 # port 8001
-│   │   ├── .env              # PORT, MONGO_URI, (optional) MONGO_DB_NAME
-│   │   └── src/auth/
-│   │       ├── config/
-│   │       │   ├── settings.py   # Settings; .env loaded by absolute path
-│   │       │   ├── database.py   # connect_db / close_db / get_db
-│   │       │   └── __init__.py   # re-exports settings, connect_db, close_db, get_db
-│   │       ├── model/
-│   │       │   ├── user.py       # User model (IN PROGRESS)
-│   │       │   └── __init__.py   # empty, needs exports
-│   │       └── main.py           # lifespan connects DB; route "/"
-│   (agent_runtime/ removed 2026-12-15: it was an empty template. To re-create it:
-│    `uv init --package services/agent_runtime` from backend/)
-└── shared/                   # shared workspace package (empty so far)
+START → router ─┬─ chat ─────────→ END
+                ├─ search → chat → END   (Tavily results + images → chat answers with sources)
+                └─ coding | pdf | ppt | vision → END   (placeholders for now)
 ```
 
-**Why `src/auth/` inside `services/auth/`:** `services/auth` is the project folder (pyproject, .env). `src/auth` is the importable package, which is why imports read `from auth.config import ...`. The package folder keeps `auth.config` and `gateway.config` from colliding in the shared venv, and `uv_build` expects `src/<name>/` by default.
+- **Router:**
+  - With the **Auto** chip, Groq picks the agent using structured output and a short recap of recent messages.
+  - With any other chip, it uses that agent directly, with no LLM call.
+- **Memory:** Redis key `memory-<conversation_id>` holds the last 20 messages and expires after 7 days. It's rebuilt from MongoDB if missing.
+- **Search:** Tavily, 5 results and 4 images. The answer is stored as markdown: image gallery, cited answer, then the **Sources** list.
 
 ## How to run
 
+```bash
+cd backend
+docker compose up -d       # Redis
+uv run gateway             # each in its own terminal
+uv run auth
+uv run chat
+uv run agent
+
+cd frontend
+npm run dev                # http://localhost:5173
 ```
-# terminal 1
-cd backend/services/auth
-uv run auth          # http://127.0.0.1:8001
 
-# terminal 2
-cd backend/gateway
-uv run gateway       # http://127.0.0.1:8000
-```
+Run `uv` commands from `backend/`: the root `pyproject.toml` lists every service, or `uv run` would uninstall them.
+While a service is running, Windows locks its `.exe`, so add packages with `uv add X --no-sync`, then `uv sync --no-install-workspace --inexact`.
 
-Test: `http://127.0.0.1:8000/auth/` should return `{"message": "hello from auth service"}`.
+## Configuration (`.env` files are git-ignored)
 
-## Decisions made
+| File | Keys |
+| --- | --- |
+| `backend/gateway/.env` | PORT, AUTH/CHAT/AGENT_SERVICE_URL, REDIS_URL |
+| `backend/services/auth/.env` | PORT, MONGO_URI, MONGO_DB_NAME, FIREBASE_CREDENTIALS, REDIS_URL |
+| `backend/services/chat/.env` | PORT, MONGO_URI, MONGO_DB_NAME |
+| `backend/services/agent/.env` | PORT, MONGO_URI, MONGO_DB_NAME, GROQ_API_KEY, CHAT_SERVICE_URL, REDIS_URL, **TAVILY_API_KEY** (needed for search) |
+| `frontend/.env.local` | VITE_FIREBASE_* (see `.env.example`) |
 
-1. **Gateway proxy:** `express-http-proxy` is Node-only and can't be used here. We use **httpx** (`gateway/src/gateway/proxy.py`) instead.
-   - The gateway **strips the `/auth` prefix**, so auth routes are defined without it: `@app.get("/")` in auth is `/auth/` through the gateway, and `@app.post("/login")` will be `/auth/login`.
-   - A shorter non-streaming proxy is possible. If you switch to it, drop the `content-length` and `content-encoding` response headers. Also note that copying headers into a dict merges multiple `Set-Cookie` headers, which matters only if auth starts setting cookies.
-2. **DB connection:** opened in a FastAPI `lifespan` in auth `main.py`, with a ping at startup so a bad `MONGO_URI` fails immediately.
-3. **User model** mirrors the team's Mongoose schema (`firebaseUid` unique, `name`, `email`, `avatar`, `timestamps: true`). We use one model for now, with no `UserPublic` and no `EmailStr`, to match the Node version.
+## Next (part 2)
 
-## Bugs already fixed (don't reintroduce)
-
-- Auth `main.py` used to create `app = FastAPI(...)` **twice**. The second one replaced the first and dropped every route, so everything returned 404. Create `app` once, after defining `lifespan`.
-- Auth's route was `/auth`, but the gateway strips that prefix. Use `/`.
-- `env_file=".env"` is relative to the folder you run from. Auth now uses an absolute path. The **gateway's `config.py` still uses the relative path**, so run it from `backend/gateway`.
-
-## Current state / next steps
-
-- [ ] **Finish `model/user.py`.** It's half-written (`class User` has no body yet). Target:
-
-  ```python
-  from datetime import datetime, timezone
-  from typing import Annotated
-
-  from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
-
-  from auth.config import get_db
-
-  PyObjectId = Annotated[str, BeforeValidator(str)]
-
-
-  def utc_now() -> datetime:
-      return datetime.now(timezone.utc)
-
-
-  class User(BaseModel):
-      model_config = ConfigDict(populate_by_name=True)
-
-      id: PyObjectId | None = Field(default=None, alias="_id")
-      firebase_uid: str
-      name: str | None = None
-      email: str | None = None
-      avatar: str | None = None
-      created_at: datetime = Field(default_factory=utc_now)
-      updated_at: datetime = Field(default_factory=utc_now)
-
-
-  def users_collection():
-      return get_db()["users"]
-  ```
-
-  The file currently names it `pyObjectId` (lowercase `p`). Either name works if it's used consistently.
-
-- [ ] **`model/__init__.py`:** `from auth.model.user import User, users_collection`
-- [ ] **Unique index** (Mongoose `unique: true`): add to `connect_db()` after the ping:
-  `await db["users"].create_index("firebase_uid", unique=True)`
-- [ ] **Tidy-up:** in gateway `main.py`, move the `auth_proxy` route above `start()`
-- [ ] **Next feature: Firebase token verification.** Install `firebase-admin` and get a service-account key from the Firebase console (keep it out of git). The frontend sends the Firebase ID token, and the backend verifies it and upserts the user:
-
-  ```python
-  await users_collection().update_one(
-      {"firebase_uid": uid},
-      {
-          "$set": {"name": name, "email": email, "avatar": avatar, "updated_at": utc_now()},
-          "$setOnInsert": {"created_at": utc_now()},
-      },
-      upsert=True,
-  )
-  ```
-
-## Mongoose → Python cheat sheet
-
-| Mongoose | Python |
-|---|---|
-| `new mongoose.Schema({...})` | `class X(BaseModel)` |
-| `unique: true` | `create_index(field, unique=True)` in `connect_db()` |
-| field without `required` | `str \| None = None` |
-| `timestamps: true` | `created_at` / `updated_at`; set `updated_at` yourself on each update |
-| automatic `_id` | `id: PyObjectId \| None = Field(default=None, alias="_id")` |
-| `mongoose.model("User", schema)` | `get_db()["users"]` |
-| `.select("-field")` | a separate response model, e.g. `UserPublic`, used as `response_model` |
-| `findOneAndUpdate(..., {upsert: true})` | `update_one(filter, update, upsert=True)` |
-
-## Working preference
-
-Claude should **explain and guide**, not edit project files, unless explicitly asked.
+- [ ] Coding, PDF, PPT and vision agents (placeholders now). The team uses Gemini for coding; `config/llm_models.py` `get_model()` is ready for it.
+- [ ] Delete conversation (backend route + sidebar action).
+- [ ] The agent service connects to MongoDB (`alphaai_agent`) but doesn't use it yet.

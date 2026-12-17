@@ -1,7 +1,7 @@
 [project]
 name = "shared"
 version = "0.1.0"
-description = "Add your description here"
+description = "AlphaAI shared code: Redis connection and sessions"
 readme = "README.md"
 authors = [
     { name = "janak-kapadiya", email = "janak.kapadiya@arisinvesting.com" }

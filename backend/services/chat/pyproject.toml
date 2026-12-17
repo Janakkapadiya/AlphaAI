@@ -1,7 +1,7 @@
 [project]
 name = "chat"
 version = "0.1.0"
-description = "Add your description here"
+description = "AlphaAI chat service: conversations and messages"
 readme = "README.md"
 authors = [
     { name = "janak-kapadiya", email = "janak.kapadiya@arisinvesting.com" }

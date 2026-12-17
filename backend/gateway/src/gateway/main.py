@@ -53,6 +53,17 @@ async def chat_proxy(path: str, request: Request):
     return await proxy_with_header(request, settings.chat_service_url, path)
 
 
+# app.use("/api/agent", protect, proxyWithHeader(process.env.AGENT_SERVICE))
+# Same as chat: logged-in users only, agent gets the user's id in x-user-id.
+@app.api_route(
+    "/agent/{path:path}",
+    methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    dependencies=[Depends(protect)],
+)
+async def agent_proxy(path: str, request: Request):
+    return await proxy_with_header(request, settings.agent_service_url, path)
+
+
 def start() -> None:
     print(f"gateway started at {settings.port}")
     uvicorn.run("gateway.main:app", host="127.0.0.1", port=settings.port, reload=True)

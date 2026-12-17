@@ -7,7 +7,15 @@ import {
   updateProfile,
 } from 'firebase/auth'
 import { getFirebaseAuth, googleProvider } from '../lib/firebase'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '@/auth/AuthContext'
+import { AlertCircle, Loader2 } from 'lucide-react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Separator } from '@/components/ui/separator'
+import { LogoMark } from '@/components/LogoMark'
 
 type Mode = 'signin' | 'signup'
 
@@ -104,67 +112,95 @@ export function LoginPage() {
   const isSignup = mode === 'signup'
 
   return (
-    <main className="card">
-      <h1 className="brand">AlphaAI</h1>
-      <p className="subtitle">{isSignup ? 'Create your account' : 'Sign in to continue'}</p>
-
-      {error && (
-        <div className="alert alert-error" role="alert">
-          {error}
+    <main className="grid min-h-svh place-items-center bg-muted/40 p-6">
+      <div className="w-full max-w-sm">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <LogoMark size="lg" />
+          <h1 className="mt-4 text-2xl font-semibold tracking-tight">
+            {isSignup ? 'Create your account' : 'Welcome back'}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {isSignup ? 'Start chatting with AlphaAI' : 'Sign in to AlphaAI to continue'}
+          </p>
         </div>
-      )}
 
-      <button type="button" className="btn" onClick={handleGoogle} disabled={busy}>
-        <GoogleIcon />
-        Continue with Google
-      </button>
+        <Card>
+          <CardContent className="grid gap-5">
+            {error && (
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
 
-      <div className="divider">or</div>
+            <Button type="button" variant="outline" className="w-full" onClick={handleGoogle} disabled={busy}>
+              <GoogleIcon />
+              Continue with Google
+            </Button>
 
-      <form className="form" onSubmit={handleSubmit}>
-        {isSignup && (
-          <label className="field">
-            Name
-            <input
-              type="text"
-              autoComplete="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-        )}
-        <label className="field">
-          Email
-          <input
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label className="field">
-          Password
-          <input
-            type="password"
-            autoComplete={isSignup ? 'new-password' : 'current-password'}
-            required
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? 'Please wait…' : isSignup ? 'Create account' : 'Sign in'}
-        </button>
-      </form>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <Separator className="flex-1" />
+              or
+              <Separator className="flex-1" />
+            </div>
 
-      <p className="switch">
-        {isSignup ? 'Already have an account?' : "Don't have an account?"}{' '}
-        <button type="button" className="link" onClick={switchMode} disabled={busy}>
-          {isSignup ? 'Sign in' : 'Create one'}
-        </button>
-      </p>
+            <form className="grid gap-4" onSubmit={handleSubmit}>
+              {isSignup && (
+                <div className="grid gap-2">
+                  <Label htmlFor="name">Name</Label>
+                  <Input
+                    id="name"
+                    type="text"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </div>
+              )}
+              <div className="grid gap-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete={isSignup ? 'new-password' : 'current-password'}
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={busy}>
+                {busy && <Loader2 className="animate-spin" />}
+                {busy ? 'Please wait…' : isSignup ? 'Create account' : 'Sign in'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <p className="mt-5 text-center text-sm text-muted-foreground">
+          {isSignup ? 'Already have an account?' : "Don't have an account?"}{' '}
+          <button
+            type="button"
+            className="font-medium text-foreground underline-offset-4 hover:underline disabled:opacity-50"
+            onClick={switchMode}
+            disabled={busy}
+          >
+            {isSignup ? 'Sign in' : 'Create one'}
+          </button>
+        </p>
+      </div>
     </main>
   )
 }

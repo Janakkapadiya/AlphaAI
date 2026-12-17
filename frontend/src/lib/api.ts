@@ -49,7 +49,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 export function describeApiError(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 404) {
-      return 'The auth service has no POST /login route yet.'
+      return 'The backend route was not found (404). Is the gateway up to date?'
     }
     if (err.status === 401 || err.status === 403) {
       return 'The backend rejected the Firebase token.'
