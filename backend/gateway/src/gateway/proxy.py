@@ -13,7 +13,9 @@ HOP_BY_HOP = {
 # nobody can pretend to be another user by sending their own x-user-id.
 TRUSTED = {"x-user-id"}
 
-client = httpx.AsyncClient(timeout=30.0)
+# Long read timeout: the agent can take a minute or more to generate a whole
+# website. Connecting stays quick to fail if a service is down.
+client = httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=5.0))
 
 
 async def forward(

@@ -65,18 +65,29 @@ async def add_messages(conversation_id: str, *messages: ChatTurn) -> None:
 
 
 # Markdown images (the search agent's gallery): ![alt](<url>) or ![alt](url)
-_IMAGE_MD = re.compile(r"!\[[^\]]*\]\((?:<[^>]*>|[^)\s]*)\)\s*")
+_IMAGE_MD = re.compile(r"!\[([^\]]*)\]\((?:<[^>]*>|[^)\s]*)\)")
+
+
+# Older assistant answers are cut to this many characters (generated websites can
+# be ~30k chars each). The latest answer stays whole so follow-ups like "make the
+# header blue" can edit it.
+OLD_ANSWER_CHARS = 2000
 
 
 def to_langchain(history: list[ChatTurn]) -> list[BaseMessage]:
     """Memory -> LangChain messages for the LLM.
 
-    Image galleries are dropped: long image URLs only cost tokens and could
-    tempt the model into writing image markdown itself."""
+    Images become [image: <alt text>]: long URLs only cost tokens and could tempt
+    the model into writing image markdown itself, but the description lets
+    follow-ups ("make it blue") build on a generated image."""
+    last_answer = max((i for i, m in enumerate(history) if m["role"] == "assistant"), default=-1)
     messages: list[BaseMessage] = []
-    for m in history:
+    for i, m in enumerate(history):
         if m["role"] == "user":
             messages.append(HumanMessage(m["content"]))
-        else:
-            messages.append(AIMessage(_IMAGE_MD.sub("", m["content"]).strip()))
+            continue
+        content = _IMAGE_MD.sub(lambda img: f"[image: {img.group(1)}]" if img.group(1) else "", m["content"]).strip()
+        if i != last_answer and len(content) > OLD_ANSWER_CHARS:
+            content = content[:OLD_ANSWER_CHARS] + "\n\n[... older answer shortened ...]"
+        messages.append(AIMessage(content))
     return messages

@@ -5,3 +5,5 @@ node_modules/
 serviceAccountKey.json
 # Playwright MCP browser-test screenshots and logs
 .playwright-mcp/
+
+helper

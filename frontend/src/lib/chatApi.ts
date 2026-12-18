@@ -53,11 +53,79 @@ export function updateConversation(id: string, title: string) {
  *  agent names in the LangGraph graph (backend graph/state.py AgentChoice). */
 export type AgentChoice = 'auto' | 'chat' | 'coding' | 'pdf' | 'ppt' | 'vision' | 'search'
 
-/** Saves the prompt, runs the LangGraph agents, saves and returns the AI's answer. */
-export function askAgent(conversationId: string, prompt: string, agent: AgentChoice = 'auto') {
+/** A file uploaded to S3 (POST /agent/upload). PDFs are also indexed for questions (RAG). */
+export interface UploadedFile {
+  key: string
+  name: string
+  content_type: string
+  size: number
+  url: string
+  pages?: number | null
+  chunks?: number | null
+  note?: string | null // why a PDF can't be searched (scanned, protected, ...)
+}
+
+/** What a message sends about each attached file. */
+export type Attachment = Pick<UploadedFile, 'key' | 'name' | 'content_type'>
+
+export const ACCEPTED_FILES = 'application/pdf,image/png,image/jpeg,image/gif,image/webp'
+export const MAX_FILE_BYTES = 10 * 1024 * 1024
+export const MAX_ATTACHMENTS = 5
+
+export function uploadFile(file: File) {
+  const body = new FormData()
+  body.append('file', file)
+  return apiFetch<UploadedFile>('/agent/upload', { method: 'POST', body })
+}
+
+const mdText = (text: string) => text.replace(/\[/g, '(').replace(/\]/g, ')').replace(/"/g, "'").replace(/\n/g, ' ').trim()
+
+/** The user's message as saved by the backend (agent_controller.message_content):
+ *  the text, then one line per attachment. Built the same way here so the
+ *  message shown right away matches the one loaded after a refresh. */
+export function messageContent(prompt: string, attachments: Attachment[]) {
+  const lines = attachments.map((a) =>
+    a.content_type.startsWith('image/')
+      ? `![${mdText(a.name)}](/api/agent/media/${a.key})`
+      : `[${mdText(a.name)}](/api/agent/media/${a.key} "PDF")`,
+  )
+  return [prompt.trim(), ...lines].filter(Boolean).join('\n\n')
+}
+
+const UPLOADED_IMAGE = /^!\[([^\]]*)\]\(\/api\/agent\/media\/(uploads\/[^)\s]+)\)$/
+const UPLOADED_PDF = /^\[([^\]]*)\]\(\/api\/agent\/media\/(uploads\/[^)\s]+) "PDF"\)$/
+const IMAGE_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }
+
+/** The reverse of messageContent: a saved user message -> its text and attachments
+ *  (used to show them, and to retry a question after a page refresh). */
+export function parseUserContent(content: string): { text: string; attachments: Attachment[] } {
+  const blocks = content.split('\n\n')
+  const attachments: Attachment[] = []
+  while (blocks.length) {
+    const last = blocks[blocks.length - 1].trim()
+    const image = UPLOADED_IMAGE.exec(last)
+    const pdf = image ? null : UPLOADED_PDF.exec(last)
+    if (!image && !pdf) break
+    const [, name, key] = (image ?? pdf)!
+    const ext = key.split('.').pop()?.toLowerCase() ?? ''
+    attachments.unshift({ key, name, content_type: image ? (IMAGE_TYPES[ext] ?? 'image/png') : 'application/pdf' })
+    blocks.pop()
+  }
+  return { text: blocks.join('\n\n').trim(), attachments }
+}
+
+/** Saves the prompt, runs the LangGraph agents, saves and returns the AI's answer.
+ *  `retry`: the same question again after a failed answer (it isn't saved twice). */
+export function askAgent(
+  conversationId: string,
+  prompt: string,
+  agent: AgentChoice = 'auto',
+  attachments: Attachment[] = [],
+  retry = false,
+) {
   return apiFetch<string>('/agent/chat', {
     method: 'POST',
-    body: JSON.stringify({ conversation_id: conversationId, prompt, agent }),
+    body: JSON.stringify({ conversation_id: conversationId, prompt, agent, attachments, retry }),
   })
 }
 

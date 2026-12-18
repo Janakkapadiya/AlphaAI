@@ -20,6 +20,38 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr
     groq_model: str = "openai/gpt-oss-120b"
 
+    # OpenRouter (coding agent). Without a key, coding falls back to Groq.
+    openrouter_api_key: SecretStr | None = None
+    openrouter_model: str = "deepseek/deepseek-chat"
+
+    # S3 media storage (uploads). Keys come from an IAM user limited to this
+    # bucket; if they're empty, boto3 falls back to its default credential chain
+    # (env vars, ~/.aws, or an IAM role when deployed on AWS).
+    aws_access_key_id: SecretStr | None = None
+    aws_secret_access_key: SecretStr | None = None
+    aws_region: str = "ap-southeast-2"
+    s3_bucket: str | None = None
+
+    # Gemini chat model (ChatGoogleGenerativeAI, GEMINI_API_KEY): the team's
+    # `gemini`, used for imageAnalyzer. The team's "gemini-2.5-flash" is closed to
+    # new API keys, so we use the current Flash model. The Groq model below only
+    # reads images when Gemini is unavailable.
+    gemini_model: str = "gemini-3.5-flash-lite"  # gemini-3.8-flash was timing out (504) on 2026-12-19
+    groq_vision_model: str = "qwen/qwen3.8-27b"
+
+    # RAG: Qdrant Cloud vector database (QDRANT_URL + QDRANT_API_KEY in .env)
+    # + Gemini embeddings (GEMINI_API_KEY). The default URL is a local Qdrant server.
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_api_key: SecretStr | None = None
+    qdrant_collection: str = "alphaai_documents"
+    gemini_api_key: SecretStr | None = None
+    embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = 768  # Google recommends 768, 1536 or 3072
+
+    # Pollinations image generation (image agent). Optional: without a key the
+    # legacy free endpoint allows 1 image every 45 seconds per network.
+    pollinations_api_key: SecretStr | None = None
+
     # Tavily web search (search agent). Optional: without a key the SDK runs in
     # its rate-limited "keyless" mode, which is fine for trying it out.
     tavily_api_key: SecretStr | None = None
