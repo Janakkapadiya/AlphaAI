@@ -1,9 +1,11 @@
+import os
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# services/auth/.env, so it's found no matter where you run the service from
-ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+# services/auth/.env, so it's found no matter where you run the service from.
+# AUTH_ENV_FILE overrides it (on Render: /etc/secrets/auth.env)
+ENV_FILE = Path(os.getenv("AUTH_ENV_FILE") or Path(__file__).resolve().parents[3] / ".env")
 
 
 class Settings(BaseSettings):
@@ -12,7 +14,8 @@ class Settings(BaseSettings):
     mongo_uri: str
     mongo_db_name: str = "alphaai_auth"
     port: int = 8001
-    firebase_credentials: str
+    firebase_credentials: str = "serviceAccountKey.json"  # key file next to .env (local dev)
+    firebase_credentials_json: str = ""  # the key's JSON itself (ECS, from Secrets Manager); used if set
     redis_url: str = "redis://localhost:6379/0"  # Redis from backend/docker-compose.yml
 
 

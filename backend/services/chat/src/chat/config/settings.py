@@ -1,9 +1,11 @@
+import os
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# services/chat/.env, so it's found no matter where you run the service from
-ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+# services/chat/.env, so it's found no matter where you run the service from.
+# CHAT_ENV_FILE overrides it (on Render: /etc/secrets/chat.env)
+ENV_FILE = Path(os.getenv("CHAT_ENV_FILE") or Path(__file__).resolve().parents[3] / ".env")
 
 
 class Settings(BaseSettings):

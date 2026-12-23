@@ -1,10 +1,12 @@
+import os
 from pathlib import Path
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# services/agent/.env, so it's found no matter where you run the service from
-ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+# services/agent/.env, so it's found no matter where you run the service from.
+# AGENT_ENV_FILE overrides it (on Render: /etc/secrets/agent.env)
+ENV_FILE = Path(os.getenv("AGENT_ENV_FILE") or Path(__file__).resolve().parents[3] / ".env")
 
 
 class Settings(BaseSettings):
