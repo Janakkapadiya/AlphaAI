@@ -14,7 +14,9 @@ async def connect_redis(url: str) -> None:
     # decode_responses: get() returns str instead of bytes
     _client = redis.from_url(url, decode_responses=True)
     await _client.ping()  # fails fast if Redis isn't running
-    print(f"connected to Redis: {url}")
+    # log host:port only; the URL can contain the password
+    conn = _client.connection_pool.connection_kwargs
+    print(f"connected to Redis: {conn.get('host')}:{conn.get('port')}")
 
 
 async def close_redis() -> None:
