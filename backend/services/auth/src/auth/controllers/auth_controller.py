@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from pymongo.errors import DuplicateKeyError
 from shared.session import SESSION_TTL, create_session, delete_session
 
+from auth.config.settings import settings
 from auth.model import User, users_collection
 
 logger = logging.getLogger(__name__)
@@ -69,7 +70,7 @@ async def login(body: LoginRequest, response: Response) -> User:
         "session",
         session_id,
         httponly=True,
-        secure=False,
+        secure=settings.cookie_secure,
         samesite="strict",
         max_age=SESSION_TTL,
     )
@@ -86,7 +87,7 @@ async def logout(session_id: str | None, response: Response) -> dict:
 
     # res.clearCookie("session") -- same flags as when it was set,
     # otherwise the browser treats it as a different cookie and keeps it
-    response.delete_cookie("session", httponly=True, secure=False, samesite="strict")
+    response.delete_cookie("session", httponly=True, secure=settings.cookie_secure, samesite="strict")
 
     # return res.status(200).json({ message: "Logged out" })
     return {"message": "Logged out"}

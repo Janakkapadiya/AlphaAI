@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     firebase_credentials: str = "serviceAccountKey.json"  # key file next to .env (local dev)
     firebase_credentials_json: str = ""  # the key's JSON itself (ECS, from Secrets Manager); used if set
     redis_url: str = "redis://localhost:6379/0"  # Redis from backend/docker-compose.yml
+    # session cookie only over HTTPS; set COOKIE_SECURE=true when deployed (Render/Vercel)
+    cookie_secure: bool = False
 
 
 settings = Settings()
