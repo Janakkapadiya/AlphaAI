@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     aws_secret_access_key: SecretStr | None = None
     aws_region: str = "ap-southeast-2"
     s3_bucket: str | None = None
+    # Any S3-compatible storage. Cloudflare R2: https://<account-id>.r2.cloudflarestorage.com
+    # (with AWS_REGION=auto and the R2 API token's keys). Empty = AWS S3.
+    s3_endpoint_url: str | None = None
 
     # Gemini chat model (ChatGoogleGenerativeAI, GEMINI_API_KEY): the team's
     # `gemini`, used for imageAnalyzer. The team's "gemini-2.5-flash" is closed to

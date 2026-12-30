@@ -1,6 +1,6 @@
-"""Media storage on S3.
+"""Media storage on S3, or any S3-compatible service like Cloudflare R2 (S3_ENDPOINT_URL).
 
-The bucket stays private (S3 "Block Public Access" on). Files are uploaded by the
+The bucket stays private (no public access). Files are uploaded by the
 backend and shown to the browser through short-lived presigned URLs, so nobody
 can read a file without going through AlphaAI first.
 
@@ -32,6 +32,7 @@ def _s3():
     return boto3.client(
         "s3",
         region_name=settings.aws_region,
+        endpoint_url=settings.s3_endpoint_url or None,  # R2 etc.; None = AWS S3
         aws_access_key_id=_secret(settings.aws_access_key_id),
         aws_secret_access_key=_secret(settings.aws_secret_access_key),
         # recommended for presigned URLs: SigV4 + virtual-hosted style
