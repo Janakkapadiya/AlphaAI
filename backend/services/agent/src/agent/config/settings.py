@@ -10,7 +10,9 @@ ENV_FILE = Path(os.getenv("AGENT_ENV_FILE") or Path(__file__).resolve().parents[
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8")
+    # extra="ignore": a leftover line in .env (e.g. an old POLLINATIONS_API_KEY)
+    # doesn't stop the service from starting
+    model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8", extra="ignore")
 
     mongo_uri: str
     mongo_db_name: str = "alphaai_agent"
@@ -53,9 +55,12 @@ class Settings(BaseSettings):
     embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768  # Google recommends 768, 1536 or 3072
 
-    # Pollinations image generation (image agent). Optional: without a key the
-    # legacy free endpoint allows 1 image every 45 seconds per network.
-    pollinations_api_key: SecretStr | None = None
+    # Image agent: Cloudflare Workers AI (FLUX.1 schnell). Free plan: 10,000
+    # neurons a day (about 170 images), then it stops until 00:00 UTC; never bills.
+    # Token: Cloudflare dashboard > Workers AI > Use REST API.
+    cloudflare_account_id: str | None = None
+    cloudflare_ai_token: SecretStr | None = None
+    cloudflare_image_model: str = "@cf/black-forest-labs/flux-1-schnell"
 
     # Tavily web search (search agent). Optional: without a key the SDK runs in
     # its rate-limited "keyless" mode, which is fine for trying it out.
