@@ -14,8 +14,8 @@ async def connect_db() -> None:
     client = AsyncMongoClient(settings.mongo_uri, tz_aware=True)
     db = client[settings.mongo_db_name]
     await client.admin.command("ping")  # fails fast if the URI/credentials are wrong
-    # Indexes for the lookups chat will do (not in the team's Mongoose code,
-    # but cheap, and they keep these queries fast as data grows):
+    # Indexes for the lookups chat does (cheap, and they keep these queries
+    # fast as data grows):
     #   a user's conversations, newest first / a conversation's messages, in order
     await db["conversations"].create_index([("user_id", 1), ("updated_at", -1)])
     await db["messages"].create_index([("conversation_id", 1), ("created_at", 1)])

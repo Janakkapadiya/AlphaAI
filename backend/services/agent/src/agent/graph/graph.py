@@ -35,7 +35,7 @@ workflow.add_edge("router", "limit")
 
 
 def route_by_agent(state: AgentState) -> str:
-    """The team's `switch (state.agent)`: unknown or missing goes to chat.
+    """Picks the agent node: unknown or missing goes to chat.
     Over the user's limit: stop (the limit step wrote the answer)."""
     if state.get("limit_reached"):
         return END

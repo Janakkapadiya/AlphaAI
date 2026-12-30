@@ -117,7 +117,6 @@ async def agent(body: AgentRequest, user_id: str) -> str:
     answer = result["ai_response"]
 
     # 5. save the AI's answer too, so the conversation survives a refresh
-    #    (not in the team's code: they only save the user's message)
     await chat_client.save_message(body.conversation_id, "assistant", answer, user_id)
 
     # 6. remember this exchange for the next prompt
@@ -127,5 +126,5 @@ async def agent(body: AgentRequest, user_id: str) -> str:
         {"role": "assistant", "content": answer},
     )
 
-    # 7. return the AI's answer (the team's result.aiResponse)
+    # 7. return the AI's answer
     return answer

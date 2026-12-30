@@ -1,4 +1,4 @@
-"""Text out of an uploaded PDF (pypdf; the team uses pdf-parse in Node)."""
+"""Text out of an uploaded PDF (pypdf)."""
 
 from io import BytesIO
 

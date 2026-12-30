@@ -1,7 +1,6 @@
 """Turns a structured document (title, sections, bullets, tables) into a PDF.
 
-ReportLab is Python's closest match to Node's pdfkit (which the team's tutorial uses):
-PDFs built in code, with automatic text wrapping and page breaks.
+ReportLab builds PDFs in code, with automatic text wrapping and page breaks.
 """
 
 import re

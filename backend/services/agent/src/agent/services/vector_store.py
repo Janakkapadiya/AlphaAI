@@ -48,7 +48,7 @@ class Chunk:
 
 @lru_cache
 def _embeddings() -> GoogleGenerativeAIEmbeddings:
-    """LangChain's Gemini embeddings (the team's GoogleGenerativeAIEmbeddings)."""
+    """LangChain's Gemini embeddings (GoogleGenerativeAIEmbeddings)."""
     key = settings.gemini_api_key.get_secret_value() if settings.gemini_api_key else ""
     if not key:
         raise EmbeddingUnavailable("GEMINI_API_KEY is not set")

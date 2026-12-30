@@ -2,7 +2,7 @@
 
 1. The LLM writes the content as structure (title, sections, paragraphs,
    bullets, tables) through structured output.
-2. ReportLab renders it (services/pdf_renderer.py; the team uses Node's pdfkit).
+2. ReportLab renders it (services/pdf_renderer.py).
 3. The PDF is stored in S3 under generated/<user_id>/..., and the answer links
    it as /api/agent/media/<key> (owner check + fresh presigned URL), which the
    frontend shows as a PDF card with Open / Download.

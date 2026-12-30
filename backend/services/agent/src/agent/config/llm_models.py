@@ -75,7 +75,7 @@ if gemini is None:
 
 
 def _primary(agent: str) -> BaseChatModel:
-    """The main model for an agent (the team's getModel)."""
+    """The main model for an agent."""
     match agent:
         case "chat":
             return groq

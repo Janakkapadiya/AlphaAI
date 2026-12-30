@@ -1,4 +1,4 @@
-"""Per-user request limits per agent, counted in Redis (the team's agentLimit.js).
+"""Per-user request limits per agent, counted in Redis.
 
 Key `rate:<userId>:<agent>` counts a user's requests to one agent. It expires
 WINDOW_SECONDS after their first request, which resets the count.
@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 LIMITS = {"chat": 20, "coding": 5, "pdf": 5, "ppt": 5, "image": 5, "search": 5}
 WINDOW_SECONDS = 24 * 60 * 60  # limits reset 24 hours after the first request
 
-# Our graph names the image agent "vision"; the team's limits call it "image".
+# The graph names the image agent "vision"; its limit is listed as "image".
 LIMIT_NAMES = {"vision": "image"}
 
 

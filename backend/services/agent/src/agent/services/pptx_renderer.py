@@ -1,7 +1,6 @@
 """Turns a structured deck (title + slides) into a .pptx file.
 
-python-pptx is Python's closest match to Node's pptxgenjs (which the team's
-tutorial uses): PowerPoint files built in code, opened in PowerPoint, Keynote or
+python-pptx builds PowerPoint files in code; they open in PowerPoint, Keynote or
 Google Slides.
 """
 

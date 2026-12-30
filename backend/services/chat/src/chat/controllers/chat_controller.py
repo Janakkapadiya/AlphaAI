@@ -35,7 +35,7 @@ class UpdateConversationRequest(BaseModel):
 async def _own_conversation(conversation_id: str, user_id: str) -> dict:
     """The conversation, if it exists AND belongs to this user; otherwise 404.
 
-    Not in the team's code: without it, any logged-in user who knows (or
+    Without this check, any logged-in user who knows (or
     guesses) a conversation id could read, write or rename someone else's chat.
     404 (not 403) so we don't even reveal that the id exists.
     """
@@ -74,7 +74,7 @@ async def save_message(body: SaveMessageRequest, user_id: str) -> Message:
     result = await messages_collection().insert_one(message.to_mongo())
     message.id = str(result.inserted_id)
 
-    # Not in the team's code: bump the conversation's updated_at, so the
+    # Bump the conversation's updated_at, so the
     # newest-first list (get_conversations) puts the chat you just used on top.
     await conversations_collection().update_one(
         {"_id": ObjectId(body.conversation_id)}, {"$set": {"updated_at": utc_now()}}

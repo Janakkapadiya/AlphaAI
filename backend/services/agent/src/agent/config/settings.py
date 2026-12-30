@@ -39,9 +39,9 @@ class Settings(BaseSettings):
     # (with AWS_REGION=auto and the R2 API token's keys). Empty = AWS S3.
     s3_endpoint_url: str | None = None
 
-    # Gemini chat model (ChatGoogleGenerativeAI, GEMINI_API_KEY): the team's
-    # `gemini`, used for imageAnalyzer. The team's "gemini-2.5-flash" is closed to
-    # new API keys, so we use the current Flash model. The Groq model below only
+    # Gemini chat model (ChatGoogleGenerativeAI, GEMINI_API_KEY), used for
+    # imageAnalyzer. "gemini-2.5-flash" is closed to new API keys, so we use the
+    # current Flash model. The Groq model below only
     # reads images when Gemini is unavailable.
     gemini_model: str = "gemini-3.5-flash-lite"  # gemini-3.8-flash was timing out (504) on 2026-12-19
     groq_vision_model: str = "qwen/qwen3.8-27b"

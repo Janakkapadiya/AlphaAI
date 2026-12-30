@@ -63,4 +63,4 @@ class AgentState(TypedDict, total=False):
     search_images: list[SearchImage]
     search_error: str             # set if the web search failed
 
-    ai_response: str              # the final answer (the team's aiResponse)
+    ai_response: str              # the final answer

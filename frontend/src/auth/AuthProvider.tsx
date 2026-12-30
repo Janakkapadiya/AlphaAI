@@ -53,8 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await firebaseSignOut(getFirebaseAuth())
   }, [])
 
-  // Page load: the session cookie decides whether you're logged in (like the
-  // team's App useEffect -> getCurrentUser). Firebase remembering you is not
+  // Page load: the session cookie decides whether you're logged in.
+  // Firebase remembering you is not
   // enough: no valid session (deleted cookie, expired, logged out) -> sign out
   // completely and show the login page. The spinner stays up meanwhile.
   const restoreSession = useCallback(

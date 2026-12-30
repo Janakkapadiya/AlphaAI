@@ -147,5 +147,5 @@ async def chat_agent(state: AgentState) -> dict:
     if results:
         parts.append(_sources_markdown(results))
 
-    # LangGraph merges this into the state (no need for the team's `...state`).
+    # LangGraph merges this into the state, so only the changed key is returned.
     return {"ai_response": "\n\n".join(parts)}

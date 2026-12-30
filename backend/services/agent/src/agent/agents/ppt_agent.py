@@ -2,7 +2,7 @@
 
 1. The LLM writes the deck as structure (slides with layouts, bullets, notes)
    through structured output.
-2. python-pptx renders it (services/pptx_renderer.py; the team uses Node's pptxgenjs).
+2. python-pptx renders it (services/pptx_renderer.py).
 3. The file is stored in S3 under generated/<user_id>/..., and the answer links
    it as /api/agent/media/<key>, shown by the frontend as a file card.
 """

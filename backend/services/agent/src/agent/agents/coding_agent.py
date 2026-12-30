@@ -1,6 +1,6 @@
 """Coding agent (OpenRouter, deepseek/deepseek-chat, maxTokens 8000). Two modes:
 
-- website: the team's "generate the requested project" prompt. The model returns
+- website: generates a complete project. The model returns
   {summary, files: [{name, content}]} through structured output, and we save it
   as markdown with one fenced block per file (```html index.html), so history,
   memory and a page refresh all keep working. The frontend groups those blocks
@@ -52,7 +52,7 @@ async def _mode(state: AgentState) -> str:
 
 # ---------------------------------------------------------------- website mode
 
-# The team's prompt ("OmniAI" -> AlphaAI). The JSON shape is enforced by
+# The website prompt. The JSON shape is enforced by
 # structured output, so the "return only JSON" rules aren't needed here.
 WEBSITE_PROMPT = """You are AlphaAI Coding Agent.
 
